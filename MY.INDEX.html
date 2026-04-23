@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Inventory Management System</title>
+
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&family=Orbitron:wght@500&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="loginPage" class="login-container">
+    <h2>Login</h2>
+    <input type="text" id="username" placeholder="Username"> 
+    <br><br>
+    <input type="password" id="password" placeholder="Password">
+    <br><br>
+    <button onclick="login()">Login</button>
+    <p id="error"></p>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" style="display:none;">
+
+    <div class="header">
+        Inventory Management System
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+
+    <div class="sidebar">
+        <a onclick="showSection('dashboard')" class="menu active">Dashboard</a>
+        <a onclick="showSection('products')" class="menu">Products</a>
+        <a onclick="showSection('stock')" class="menu">Stock</a>
+        <a onclick="showSection('reports')" class="menu">Reports</a>
+    </div>
+
+    <div class="main">
+        <!-- Dashboard -->
+        <div id="dashboard" class="section">
+            <h2>Dashboard</h2>
+            <div class="cards">
+                <div class="card"><h2 id="totalProducts">0</h2><p>Total Products</p></div>
+                <div class="card"><h2 id="totalStock">0</h2><p>Total Stock</p></div>
+            </div>
+        </div>
+
+        <!-- Products -->
+        <div id="products" class="section">
+            <h2>Products</h2>
+
+            <div class="form-box">
+                <input type="text" id="pname" placeholder="Product Name">
+                <input type="number" id="pqty" placeholder="Quantity">
+                <button onclick="addProduct()">Add Product</button>
+            </div>
+
+            <table>
+                <tr>
+                    <th>ID</th>
+                    <th>Product Name</th>
+                    <th>Quantity</th>
+                    <th>Action</th>
+                </tr>
+                <tbody id="tableBody">
+                    <tr>
+                        <td>1</td><td>Laptop</td><td>15</td>
+                        <td>
+                            <button onclick="editProduct(this)">Edit</button>
+                            <button onclick="deleteRow(this)" class="buttondelete">Delete</button>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>2</td><td>Keyboard</td><td>40</td>
+                        <td>
+                            <button onclick="editProduct(this)">Edit</button>
+                            <button onclick="deleteRow(this)" class="buttondelete">Delete</button>
+                        </td>
+                    </tr>
+                    <tr class="low">
+                        <td>3</td><td>Mouse</td><td>5</td>
+                        <td>
+                            <button onclick="editProduct(this)">Edit</button>
+                            <button onclick="deleteRow(this)" class="buttondelete">Delete</button>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>4</td><td>Monitor</td><td>20</td>
+                        <td>
+                            <button onclick="editProduct(this)">Edit</button>
+                            <button onclick="deleteRow(this)"class="buttondelete">Delete</button>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>5</td><td>USB Drive</td><td>100</td>
+                        <td>
+                            <button onclick="editProduct(this)">Edit</button>
+                            <button onclick="deleteRow(this)"class="buttondelete">Delete</button>
+                        </td>
+                    </tr>
+                    <tr class="low">
+                        <td>6</td><td>Printer</td><td>8</td>
+                        <td>
+                            <button onclick="editProduct(this)">Edit</button>
+                            <button onclick="deleteRow(this)"class="buttondelete">Delete</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+        </div>
+
+        <!-- Stock -->
+        <div id="stock" class="section">
+            <h2>Stock Details</h2>
+            <ul id="stockList"></ul>
+        </div>
+
+        <!-- Reports -->
+        <div id="reports" class="section">
+            <h2>Inventory Report</h2>
+            <p id="reportProducts"></p>
+            <p id="reportStock"></p>
+        </div>
+
+    </div>
+</div>
+
+<script>
+let id = 7;
+let editRow = null; // Track row for editing
+
+// LOGIN Alert
+function login(){
+    let user = document.getElementById("username").value;
+    let pass = document.getElementById("password").value;
+
+    if(user === "admin" && pass === "1234"){
+        document.getElementById("loginPage").style.display = "none";
+        document.getElementById("app").style.display = "block";
+        showSection("dashboard");
+        updateData();
+        alert("Login Successful!"); 
+    } else{
+        document.getElementById("error").innerText = "Invalid Login!";
+    }
+}
+
+// LOGOUT
+function logout(){
+    document.getElementById("app").style.display = "none";
+    document.getElementById("loginPage").style.display = "block";
+    document.getElementById("username").value = "";
+    document.getElementById("password").value = "";
+    document.getElementById("error").innerText = "";
+    alert("Logged out successfully!"); 
+}
+
+// NAVIGATION
+function showSection(section){
+    document.querySelectorAll(".section").forEach(s=>s.style.display="none");
+    document.getElementById(section).style.display="block";
+
+    document.querySelectorAll(".menu").forEach(m=>m.classList.remove("active"));
+    event.target.classList.add("active");
+}
+
+// ADD / EDIT PRODUCT
+function addProduct(){
+    let name = document.getElementById("pname").value;
+    let qty = document.getElementById("pqty").value;
+
+    if(name === "" || qty === ""){
+        alert("Enter details");
+        return;
+    }
+
+    let lowClass = qty <= 10 ? "low" : "";
+
+    if(editRow){ 
+        // Edit mode
+        editRow.cells[1].innerText = name;
+        editRow.cells[2].innerText = qty;
+        editRow.className = lowClass;
+        editRow = null;
+        document.querySelector(".form-box button").innerText = "Add Product";
+    } else { 
+        // Add mode
+        let row = `
+        <tr class="${lowClass}">
+        <td>${id}</td>
+        <td>${name}</td>
+        <td>${qty}</td>
+        <td>
+            <button onclick="editProduct(this)">Edit</button>
+            <button onclick="deleteRow(this)">Delete</button>
+        </td>
+        </tr>`;
+        document.getElementById("tableBody").innerHTML += row;
+        id++;
+    }
+
+    updateData();
+    document.getElementById("pname").value = "";
+    document.getElementById("pqty").value = "";
+}
+
+// DELETE
+function deleteRow(btn){
+    btn.parentElement.parentElement.remove();
+    updateData();
+}
+
+// EDIT
+function editProduct(btn){
+    editRow = btn.parentElement.parentElement;
+    document.getElementById("pname").value = editRow.cells[1].innerText;
+    document.getElementById("pqty").value = editRow.cells[2].innerText;
+    document.querySelector(".form-box button").innerText = "Update Product";
+}
+
+// UPDATE DASHBOARD & REPORTS
+function updateData(){
+    let rows = document.querySelectorAll("#tableBody tr");
+
+    let totalProducts = rows.length;
+    let totalStock = 0;
+    let stockHTML = "";
+
+    rows.forEach(row=>{
+        let name = row.cells[1].innerText;
+        let qty = parseInt(row.cells[2].innerText);
+        totalStock += qty;
+
+        if(qty <= 10){
+            stockHTML += `<li class="low-text">${name} : ${qty} units (Low)</li>`;
+        } else{
+            stockHTML += `<li>${name} : ${qty} units</li>`;
+        }
+    });
+
+    document.getElementById("totalProducts").innerText = totalProducts;
+    document.getElementById("totalStock").innerText = totalStock;
+    document.getElementById("stockList").innerHTML = stockHTML;
+    document.getElementById("reportProducts").innerText = "Total Products: " + totalProducts;
+    document.getElementById("reportStock").innerText = "Total Stock Items: " + totalStock;
+}
+
+// Initialize dashboard on load
+updateData();
+showSection("dashboard");
+</script>
+
+</body>
+</html>
